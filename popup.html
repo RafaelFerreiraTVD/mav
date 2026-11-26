@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --subtle: #f6f8fa;
+    --accent: #1f883d; --accent-hover: #1a7f37; --focus: #0969da; --warn: #9a6700; --ok: #1a7f37;
+    --danger: #d1242f; --switch-off: #d1d9e0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --border: #3d444d; --subtle: #151b23;
+      --accent: #238636; --accent-hover: #2ea043; --focus: #4493f8; --warn: #d29922; --ok: #3fb950;
+      --danger: #f85149; --switch-off: #3d444d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 340px; background: var(--bg); color: var(--fg);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  header img { width: 28px; height: 28px; }
+  h1 { margin: 0; font-size: 14px; font-weight: 600; }
+  header p { margin: 0; color: var(--muted); font-size: 12px; }
+  main { padding: 14px 16px 16px; display: grid; gap: 12px; }
+  .label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+  .count { font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  #list { max-height: 196px; overflow-y: auto; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; }
+  .row + .row { border-top: 1px solid var(--border); }
+  .row:hover { background: var(--subtle); }
+  .row code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 0; }
+  .row.off code { opacity: .5; }
+  .empty { padding: 14px 12px; color: var(--muted); text-align: center; font-size: 12px; }
+  code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .row code span { background: var(--subtle); border: 1px solid var(--border); padding: 1px 6px; border-radius: 6px; }
+  .del { border: 0; background: none; color: var(--muted); width: 24px; height: 24px; border-radius: 6px; cursor: pointer; display: grid; place-items: center; opacity: 0; flex: none; }
+  .row:hover .del, .del:focus-visible { opacity: 1; }
+  .del:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .switch { appearance: none; margin: 0; width: 32px; height: 18px; border-radius: 9px; background: var(--switch-off); position: relative; cursor: pointer; transition: background .15s; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .switch:checked { background: var(--accent); }
+  .switch:checked::after { transform: translateX(14px); }
+  .switch:focus-visible, input[type=text]:focus, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  #add { display: flex; gap: 6px; }
+  input[type=text] { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  input[type=text]::placeholder { color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: 13px; }
+  .btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--subtle); color: var(--fg); font: 600 12px/1.4 inherit; font-family: inherit; cursor: pointer; }
+  .btn:hover:not(:disabled) { border-color: var(--muted); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .hint code { background: var(--subtle); padding: 0 4px; border-radius: 4px; }
+  #run { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 8px 12px; border: 1px solid rgba(31,35,40,.15); border-radius: 6px; background: var(--accent); color: #fff; font: 600 13px/1.4 inherit; font-family: inherit; cursor: pointer; }
+  #run:hover:not(:disabled) { background: var(--accent-hover); }
+  #run:disabled { opacity: .55; cursor: not-allowed; }
+  .spinner { display: none; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+  #run.busy .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #status { min-height: 18px; font-size: 12px; color: var(--muted); text-align: center; margin-top: -4px; }
+  #status.ok { color: var(--ok); } #status.warn { color: var(--warn); }
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; cursor: pointer; }
+  .setting strong { display: block; font-weight: 600; }
+  .setting small { color: var(--muted); font-size: 12px; }
+  footer { padding: 8px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; align-items: center; }
+  kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--subtle); }
+</style>
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" alt="">
+    <div>
+      <h1>Mark as Viewed</h1>
+      <p>Tick matching files on this pull request</p>
+    </div>
+  </header>
+
+  <main>
+    <div>
+      <div class="label"><span>Patterns</span><span class="count" id="count"></span></div>
+      <div class="card" id="list"></div>
+    </div>
+
+    <div>
+      <form id="add">
+        <input type="text" id="pattern" placeholder="Add a pattern, e.g. *_mock.go" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn" id="addBtn">Add</button>
+      </form>
+      <div class="hint"><code>*</code> matches anything; otherwise it matches anywhere in the path.</div>
+    </div>
+
+    <button type="button" id="run"><span class="spinner"></span><span id="runLabel">Mark as Viewed</span></button>
+    <div id="status" role="status"></div>
+
+    <label class="card setting">
+      <span><strong>Hide viewed files</strong><small>Viewed files disappear from every PR&rsquo;s file list</small></span>
+      <input type="checkbox" class="switch" id="hideViewed">
+    </label>
+  </main>
+
+  <footer><span>Already-viewed files are left alone</span><span><kbd>&#8997;</kbd><kbd>&#8679;</kbd><kbd>J</kbd></span></footer>
+
+  <template id="rowTpl">
+    <div class="row">
+      <input type="checkbox" class="switch" title="Enable or disable">
+      <code><span></span></code>
+      <button type="button" class="del" title="Remove">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
+      </button>
+    </div>
+  </template>
+
+  <script src="popup.js"></script>
+</body>
+</html>
